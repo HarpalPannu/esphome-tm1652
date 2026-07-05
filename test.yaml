@@ -1,0 +1,59 @@
+esphome:
+  name: tm1652-clock-test
+  friendly_name: TM1652 Clock Test
+
+esp32:
+  board: esp32-s2-saola-1
+  framework:
+    type: esp-idf
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+
+api:
+
+ota:
+  platform: esphome
+
+logger:
+  level: DEBUG
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: "EST5EDT,M3.2.0,M11.1.0"
+
+external_components:
+  - source:
+      type: local
+      path: .
+    components: [tm1652]
+
+uart:
+  id: tm1652_uart
+  tx_pin: GPIO39
+  baud_rate: 19200
+  data_bits: 8
+  parity: ODD
+  stop_bits: 1
+
+display:
+  - platform: tm1652
+    id: clock_display
+    uart_id: tm1652_uart
+    intensity: 7
+    drive_current: 4
+    update_interval: 500ms
+    lambda: |-
+      auto now = id(sntp_time).now();
+      if (now.is_valid()) {
+        if ((now.second % 2) == 0) {
+          it.strftime("%H.%M", now); // Lights up DP (colon)
+        } else {
+          it.strftime("%H%M", now);  // Blinking colon effect (off)
+        }
+      } else {
+        it.print("----");             // Show dashes until time is synced
+      }
